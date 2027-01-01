@@ -1,0 +1,1 @@
+{"0": {"uuid": "inst0002", "status": "STARTING", "createdAt": "2026-01-01T01:00:00Z", "storage": 300, "cpuCores": "12", "memory": "96", "template": "base", "gpuType": "A100XL", "numGpus": "1", "sshPublicKeys": ["ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOURKEYOURKEYOURKEYOURKEYOURKEYOURKEYOURKEYxx lab-test"]}}

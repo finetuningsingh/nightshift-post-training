@@ -1,0 +1,48 @@
+name: Bug report
+description: Something in Nightshift does not work as documented
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Remove API keys, login files, private prompts, evaluation data and personal paths before you paste anything.
+        Report security problems [privately](https://github.com/finetuningsingh/nightshift-post-training/security/advisories/new).
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: The smallest set of commands that shows the problem, starting from a fresh checkout.
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: Expected and actual result
+      description: Include the error message and the exit code if there is one.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Commit or release
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: Operating system, CPU architecture, Python version, and the isolation mode printed by `python3 -m nightshift doctor`.
+    validations:
+      required: true
+  - type: dropdown
+    id: mode
+    attributes:
+      label: What were you running?
+      options:
+        - Result replay
+        - Offline demo or simulation
+        - Test suite
+        - Your own task, scripted backend
+        - Live model or GPU integration
+        - Documentation
+    validations:
+      required: true

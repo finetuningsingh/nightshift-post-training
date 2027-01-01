@@ -1,0 +1,196 @@
+{
+  "info": {
+    "title": "Synthetic Thunder Compute REST API contract",
+    "version": "synthetic-1",
+    "description": "Independently authored minimal synthetic schema facts modeling the Thunder Compute REST API endpoints and fields used by nightshift.lab.gpu_thunder."
+  },
+  "paths": {
+    "/instances/create": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/thundertypes.InstanceCreateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/thundertypes.InstanceCreateResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/thundertypes.ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/instances/list": {
+      "get": {
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/thundertypes.InstanceListResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/instances/{id}/delete": {
+      "post": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/thundertypes.InstanceDeleteResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v2/pricing": {
+      "get": {
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/thundertypes.PricingResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v2/status": {
+      "get": {
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/thundertypes.GPUAvailabilityResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "thundertypes.ErrorResponse": {
+        "type": "object",
+        "properties": {
+          "code": {"type": "integer"},
+          "error": {"type": "string"},
+          "message": {"type": "string"}
+        }
+      },
+      "thundertypes.GPUAvailabilityResponse": {
+        "type": "object",
+        "properties": {
+          "gpu_type": {"type": "object"},
+          "specs": {
+            "type": "object",
+            "additionalProperties": {"type": "string"}
+          }
+        }
+      },
+      "thundertypes.InstanceCreateRequest": {
+        "type": "object",
+        "required": ["cpu_cores", "disk_size_gb", "gpu_type", "num_gpus", "template"],
+        "properties": {
+          "cpu_cores": {"type": "integer"},
+          "disk_size_gb": {"type": "integer"},
+          "gpu_type": {"type": "string"},
+          "num_gpus": {"type": "integer"},
+          "public_key": {"type": "string"},
+          "template": {"type": "string"}
+        }
+      },
+      "thundertypes.InstanceCreateResponse": {
+        "type": "object",
+        "required": ["identifier", "key", "uuid"],
+        "properties": {
+          "identifier": {"type": "integer"},
+          "key": {"type": "string"},
+          "uuid": {"type": "string"}
+        }
+      },
+      "thundertypes.InstanceDeleteResponse": {
+        "type": "object",
+        "properties": {
+          "message": {"type": "string"}
+        }
+      },
+      "thundertypes.InstanceListItem": {
+        "type": "object",
+        "properties": {
+          "cpuCores": {"type": "string"},
+          "createdAt": {"type": "string"},
+          "gpuType": {"type": "string"},
+          "ip": {"type": "string"},
+          "memory": {"type": "string"},
+          "numGpus": {"type": "string"},
+          "port": {"type": "integer"},
+          "sshPublicKeys": {
+            "type": "array",
+            "items": {"type": "string"}
+          },
+          "status": {"type": "string"},
+          "storage": {"type": "integer"},
+          "template": {"type": "string"},
+          "uuid": {"type": "string"}
+        }
+      },
+      "thundertypes.InstanceListResponse": {
+        "type": "object",
+        "additionalProperties": {
+          "$ref": "#/components/schemas/thundertypes.InstanceListItem"
+        }
+      },
+      "thundertypes.PricingResponse": {
+        "type": "object",
+        "properties": {
+          "pricing": {
+            "type": "object",
+            "additionalProperties": {"type": "number"}
+          }
+        }
+      }
+    }
+  }
+}

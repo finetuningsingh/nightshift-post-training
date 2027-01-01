@@ -1,0 +1,11 @@
+{
+  "agent_id": "agent-synth-1",
+  "attempt_id": "1111111111111111111111111111111111111111",
+  "direction": "maximize",
+  "max_real_attempts": 1,
+  "real_attempt_count": 1,
+  "reason": "max_real_attempts",
+  "score": 0.5,
+  "score_threshold": null,
+  "timestamp": "2026-01-01T00:01:05+00:00"
+}

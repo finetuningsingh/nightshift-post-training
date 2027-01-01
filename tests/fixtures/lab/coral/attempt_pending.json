@@ -1,0 +1,14 @@
+{
+  "agent_id": "agent-synth-1",
+  "commit_hash": "0000000000000000000000000000000000000001",
+  "feedback": "",
+  "metadata": {
+    "budget_class": "real"
+  },
+  "parent_hash": null,
+  "score": null,
+  "shared_state_hash": "2222222222222222222222222222222222222222",
+  "status": "pending",
+  "timestamp": "2026-01-01T00:00:30+00:00",
+  "title": "synthetic pending attempt"
+}

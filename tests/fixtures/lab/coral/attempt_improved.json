@@ -1,0 +1,22 @@
+{
+  "agent_id": "agent-synth-1",
+  "commit_hash": "1111111111111111111111111111111111111111",
+  "feedback": "eval: synthetic score 0.50",
+  "metadata": {
+    "budget_class": "real",
+    "scores": {
+      "eval": {
+        "explanation": "Synthetic evaluation score 0.50",
+        "metadata": {},
+        "name": "eval",
+        "value": 0.5
+      }
+    }
+  },
+  "parent_hash": "0000000000000000000000000000000000000001",
+  "score": 0.5,
+  "shared_state_hash": "2222222222222222222222222222222222222222",
+  "status": "improved",
+  "timestamp": "2026-01-01T00:01:00+00:00",
+  "title": "synthetic attempt"
+}

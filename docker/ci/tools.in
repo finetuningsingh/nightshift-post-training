@@ -1,0 +1,8 @@
+# The offline test image. No extra Python package is needed to inspect the results.
+ruff
+mypy
+PyYAML
+setuptools
+wheel
+build
+packaging

@@ -1,0 +1,12 @@
+include nightshift/lab/assets/pack*/seed/.gitignore
+include LICENSE NOTICE README.md SECURITY.md CONTRIBUTING.md CHANGELOG.md .env.example
+recursive-include docs *.md *.png
+recursive-include results *.json
+include scripts/*.py scripts/*.sh scripts/lab_pins.json
+recursive-include examples *.py
+recursive-include tests *.py *.js *.json *.jsonl *.toml *.md *.csv *.yaml *.txt
+recursive-include docker/ci *.lock *.in Dockerfile .dockerignore
+include docker/browser/Dockerfile docker/browser/.dockerignore docker/browser/package.json docker/browser/package-lock.json
+include .github/workflows/ci.yml
+recursive-include tasks *.toml *.py *.csv *.md *.json
+global-exclude *.py[cod]

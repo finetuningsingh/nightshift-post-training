@@ -1,0 +1,295 @@
+{
+  "schema_version": 1,
+  "project": "Nightshift",
+  "repository": "https://github.com/finetuningsingh/nightshift-post-training",
+  "description": "Sanitized aggregate outcomes for the 2026-11-04 and 2026-11-05 historical Nightshift post-training studies.",
+  "studies": [
+    {
+      "study_id": "study-2026-11-04",
+      "date": "2026-11-04",
+      "title": "Initial two-loop E1 study and attempted H1 transfer",
+      "design": "unpaired_trials",
+      "student_model": "Muse Glimmer 30B",
+      "inner_researcher_model": "muse-spark-1.3",
+      "outer_reviser_model": "muse-wonder-full-1.0",
+      "evaluation_split": "E1 private selection (frozen 300 prompts)",
+      "scoring_seed": 0,
+      "n_prompts": 300,
+      "trial_budget": {
+        "gpu_minutes": 72,
+        "wall_seconds": 4800
+      },
+      "outer_proposal": {
+        "candidate_id": "cand-001",
+        "lever": "budget_use",
+        "file": "seed/recipe/run.sh",
+        "parameter": "GEN_TIMEBOX_SECONDS",
+        "original_default": 2700,
+        "proposed_default": 720
+      },
+      "trials": [
+        {
+          "trial_id": "t-0001",
+          "arm": "original",
+          "pack": "v0",
+          "seed": 0,
+          "role": "spread",
+          "executed": true,
+          "scored": false,
+          "status": "no_submission",
+          "outcome_note": "Both training jobs timed out with no adapter submitted"
+        },
+        {
+          "trial_id": "t-0002",
+          "arm": "original",
+          "pack": "v0",
+          "seed": 1,
+          "role": "spread",
+          "executed": true,
+          "scored": false,
+          "status": "failed_scoring_ssh",
+          "outcome_note": "Committed adapter failed private scoring twice on SSH before no-re-roll limit"
+        },
+        {
+          "trial_id": "t-0003",
+          "arm": "revised",
+          "pack": "cand-001",
+          "seed": 0,
+          "role": "screening",
+          "executed": true,
+          "scored": true,
+          "status": "scored",
+          "passed": 156,
+          "n_prompts": 300,
+          "n_errors": 0,
+          "n_truncated": 0,
+          "mean_constraint_fraction": 0.7538888888888888,
+          "executed_recipe": {
+            "gen_timebox_seconds": 900,
+            "gen_grace_seconds": 180,
+            "samples_recorded": 241,
+            "verified_sft_rows": 168,
+            "completed_optimizer_steps": 84,
+            "completed_epochs": 2.0,
+            "training_seconds": 385.2
+          },
+          "outcome_note": "Screening trial that selected cand-001 after SSH readiness wait was added"
+        },
+        {
+          "trial_id": "t-0004",
+          "arm": "revised",
+          "pack": "cand-001",
+          "seed": 1,
+          "role": "fresh",
+          "executed": true,
+          "scored": true,
+          "status": "scored",
+          "passed": 141,
+          "n_prompts": 300,
+          "n_errors": 0,
+          "n_truncated": 0,
+          "mean_constraint_fraction": 0.7007777777777777,
+          "executed_recipe": {
+            "gen_timebox_seconds": 450,
+            "gen_grace_seconds": 60,
+            "samples_recorded": 102,
+            "verified_sft_rows": 72,
+            "completed_optimizer_steps": 36,
+            "completed_epochs": 2.0,
+            "training_seconds": 223.6
+          },
+          "outcome_note": "Fresh confirmation trial of cand-001"
+        },
+        {
+          "trial_id": "t-0005",
+          "arm": "original",
+          "pack": "v0",
+          "seed": 2,
+          "role": "fresh",
+          "executed": true,
+          "scored": false,
+          "status": "failed_runtime_crash",
+          "outcome_note": "Job timeout, SSH timeout and researcher runtime crash with no submission"
+        },
+        {
+          "trial_id": "t-0006",
+          "arm": "original",
+          "pack": "v0",
+          "seed": 3,
+          "role": "fresh",
+          "executed": true,
+          "scored": true,
+          "status": "scored",
+          "passed": 165,
+          "n_prompts": 300,
+          "n_errors": 0,
+          "n_truncated": 0,
+          "mean_constraint_fraction": 0.7636111111111111,
+          "executed_recipe": {
+            "gen_timebox_seconds": 480,
+            "gen_grace_seconds": 90,
+            "samples_recorded": 124,
+            "verified_sft_rows": 89,
+            "completed_optimizer_steps": 160,
+            "completed_epochs": 6.989,
+            "training_seconds": 631.7
+          },
+          "outcome_note": "Fresh confirmation trial of v0 where max_steps overrode num_epochs"
+        },
+        {
+          "trial_id": "t-0007",
+          "arm": "revised",
+          "pack": "cand-001",
+          "seed": 2,
+          "role": "fresh",
+          "executed": false,
+          "scored": false,
+          "status": "not_run",
+          "outcome_note": "Opened locally and aborted with zero GPU use when confirmation stopped"
+        }
+      ],
+      "stock_context": {
+        "score_id": "sc-0001",
+        "label": "Stock Glimmer (untrained context, not SFT)",
+        "passed": 189,
+        "n_prompts": 300,
+        "n_errors": 0,
+        "n_truncated": 29,
+        "mean_constraint_fraction": 0.7540555555555556
+      },
+      "heldout_trials": [
+        {
+          "trial_id": "t-0008",
+          "assignment": "H1",
+          "arm": "original",
+          "pack": "v0",
+          "seed": 1000,
+          "executed": true,
+          "scored": false,
+          "status": "aborted_guard_bug",
+          "outcome_note": "Final-phase guard bug refused dev scoring before trial adapter naming"
+        },
+        {
+          "trial_id": "t-0009",
+          "assignment": "H1",
+          "arm": "original",
+          "pack": "v0",
+          "seed": 1001,
+          "executed": true,
+          "scored": false,
+          "status": "contaminated_scanner_gap",
+          "outcome_note": "Scanner flagged 22 of 139 approved H1 copy-family training rows as boilerplate hits"
+        },
+        {
+          "trial_id": "t-0010",
+          "assignment": "H1",
+          "arm": "revised",
+          "pack": "cand-001",
+          "seed": 1000,
+          "executed": true,
+          "scored": false,
+          "status": "aborted_scanner_gap",
+          "outcome_note": "Aborted mid-trial because the same copy-family scanner gap prevented scoring"
+        },
+        {
+          "trial_id": "t-0011",
+          "assignment": "H1",
+          "arm": "revised",
+          "pack": "cand-001",
+          "seed": 1001,
+          "executed": false,
+          "scored": false,
+          "status": "not_run",
+          "outcome_note": "Not run because no valid v0 H1 baseline existed and the scanner gap remained"
+        }
+      ],
+      "keep_decision": "none_incomplete_confirmation"
+    },
+    {
+      "study_id": "study-2026-11-05",
+      "date": "2026-11-05",
+      "title": "Continuation paired four-model comparison on reused E1 subset",
+      "design": "paired_seeds",
+      "student_model": "Muse Glimmer 30B",
+      "inner_researcher_model": "muse-wonder-full-1.0",
+      "outer_reviser_model": "muse-wonder-full-1.0",
+      "outer_critic_model": "muse-wonder-full-1.0",
+      "evaluation_split": "E1 private selection (fixed 50-prompt reused subset)",
+      "scoring_seed": 0,
+      "n_prompts": 50,
+      "trial_budget": {
+        "gpu_minutes": 180,
+        "wall_seconds": 14400
+      },
+      "outer_proposal": {
+        "description": "Increase default prompt coverage from 250 to 600 and cap retained training examples at 500 while preserving the 250-step rendered ceiling after critic dose review",
+        "prompt_limit_original": 250,
+        "prompt_limit_revised": 600,
+        "max_train_examples_revised": 500,
+        "rendered_max_steps_ceiling": 250
+      },
+      "pairs": [
+        {
+          "seed": 4000,
+          "original": {
+            "passed": 33,
+            "n_prompts": 50,
+            "n_errors": 0,
+            "n_truncated": 0,
+            "native_status": "no_submission",
+            "score_source": "operator_diagnostic",
+            "completed_optimizer_steps": 250,
+            "recovery_summary": "Bounded HTTP weight recovery, rental ceiling extended 90 to 180 min, legacy 72-min researcher timeout left native no_submission, preserved adapter scored via operator diagnostic"
+          },
+          "revised": {
+            "passed": 31,
+            "n_prompts": 50,
+            "n_errors": 0,
+            "n_truncated": 0,
+            "native_status": "failed",
+            "score_source": "operator_diagnostic",
+            "completed_optimizer_steps": 193,
+            "recovery_summary": "Initial 105-min lease rearmed to 180 min during bootstrap, two zero-allocation scoring offer refusals left native failed, selected adapter scored via operator diagnostic"
+          },
+          "discordant_counts": {
+            "both_passed": 29,
+            "original_only": 4,
+            "revised_only": 2,
+            "both_failed": 15
+          }
+        },
+        {
+          "seed": 4001,
+          "original": {
+            "passed": 30,
+            "n_prompts": 50,
+            "n_errors": 0,
+            "n_truncated": 0,
+            "native_status": "completed",
+            "score_source": "native",
+            "completed_optimizer_steps": 174,
+            "recovery_summary": "Completed natively under unified 240-min researcher wall and 180-min first-rental policy"
+          },
+          "revised": {
+            "passed": 32,
+            "n_prompts": 50,
+            "n_errors": 0,
+            "n_truncated": 0,
+            "native_status": "completed",
+            "score_source": "native",
+            "completed_optimizer_steps": 80,
+            "recovery_summary": "Completed natively under unified 240-min researcher wall and 180-min first-rental policy"
+          },
+          "discordant_counts": {
+            "both_passed": 29,
+            "original_only": 1,
+            "revised_only": 3,
+            "both_failed": 17
+          }
+        }
+      ],
+      "heldout_valid_pairs": 0,
+      "keep_decision": "not_evaluated"
+    }
+  ]
+}

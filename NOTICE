@@ -1,0 +1,108 @@
+Nightshift
+Copyright (c) 2026 the Nightshift authors
+
+Nightshift is distributed under the MIT License in LICENSE, except for the
+portions listed under "Adapted material". Those portions remain under their
+original license. Nothing in this repository relicenses them.
+
+
+ADAPTED MATERIAL
+
+1. Axolotl, Muse Glimmer QLoRA example
+
+   Source      https://github.com/axolotl-ai-cloud/axolotl
+   File        examples/muse-glimmer/qlora.yaml
+   Revision    1f063b5ab104233bf62d908276399c5c2e599d95
+   License     Apache License 2.0, full text in LICENSES/Apache-2.0.txt
+   Copyright   The Axolotl authors. The upstream license file names no holder.
+
+   Our files, which are modified versions of that example
+     nightshift/lab/assets/pack_muse_v0/seed/recipe/config.yaml
+     nightshift/lab/hostkit/glimmer-qlora-text.yaml
+     nightshift/lab/hostkit/recipes/reference_rft/config.yaml
+
+   Changes
+     All three files replace the example's vision dataset with one local text
+     dataset, state the trained roles, add a second end-of-turn token, set the
+     seed to 42 and remove the experiment-tracking keys. The first file
+     trains for two epochs, and its changes are marked "CHANGED" in place.
+     The two hostkit files also use local paths and SDPA attention, drop the
+     image processor and dataset-preparation overrides, and turn off the
+     LoRA kernels. The reference_rft file uses a longer sequence length.
+
+2. CORAL, build adjustments
+
+   Source      https://github.com/Human-Agent-Society/CORAL
+   File        docker/claude/Dockerfile
+   Revision    0123dfb939b35228cf2c1fde224cd0561e727408
+   License     Apache License 2.0, full text in LICENSES/Apache-2.0.txt
+   Copyright   Copyright 2025 Coral AI
+
+   Our file
+     nightshift/lab/runtime_coral_cli.py, the _PYPROJECT_SED expressions only
+
+   Changes
+     The four sed expressions are unchanged. Here they sit in a generated
+     install script and apply to a copy of CORAL that the operator supplies.
+
+3. Open Instruct, constraint scoring
+
+   Source      https://github.com/allenai/open-instruct
+   File        open_instruct/ground_truth_utils.py
+   Revision    b781e782a8fc530577f235aefe282dd046cb8ad2
+   License     Apache License 2.0, full text in LICENSES/Apache-2.0.txt
+   Copyright   Copyright 2024 AllenAI. All rights reserved.
+   Notices     LICENSES/open-instruct.txt preserves the full upstream license
+               file, including additional credits for the upstream project.
+
+   Our file
+     nightshift/lab/rewards.py, the functions remove_thinking_section and
+     parse_ground_truth and the scoring loop in Checker.check
+
+   Changes
+     The scoring loop returns one result per constraint. A checker exception
+     fails that constraint and is counted. Ground truth may also be JSON, and
+     malformed input raises an error. Two further scoring modes were added.
+     The function remove_thinking_section keeps the original behavior.
+
+
+INTERFACES AND SETTINGS
+
+The following informed original code in this repository. No source code from
+them is included.
+
+  CORAL
+    nightshift/lab/runtime_coral.py, nightshift/lab/runtime_coral_cli.py,
+    nightshift/lab/assets/coral_ext and nightshift/lab/assets/coral_grader
+    are adapters written for CORAL's public interfaces.
+
+  Meta
+    The guide at https://dev.meta.ai/docs/muse-glimmer/post-training was
+    consulted for training settings. The model and Muse Code clients were
+    written against Meta's public documentation.
+
+  Thunder Compute and Vast.ai
+    The GPU clients call these providers' public HTTP APIs. The Thunder
+    Compute test fixtures are synthetic.
+
+  WeCo AIDE²
+    https://www.weco.ai/blog/first-evidence-of-recursive-self-improvement
+    inspired the outer loop.
+
+The GPU rental lifecycle in nightshift/lab/gpu_rentals.py is adapted from
+earlier work by the same author and is covered by LICENSE.
+
+
+SOFTWARE, MODELS AND DATA OBTAINED SEPARATELY
+
+Optional live integrations install or download the items below. They are not
+included in this repository, and each has its own terms. Check those terms
+before you use them.
+
+  CORAL, Muse Code, Axolotl, ml-cross-entropy, vLLM, PyTorch, Inspect AI,
+  NumPy, NLTK and its data, langdetect, the IFEvalG checkers from Open
+  Instruct, IFBench, the allenai/IF_multi_constraints_upto5 dataset and the
+  Muse Glimmer 30B weights
+
+Product and company names belong to their owners. Their use here identifies
+the software and does not imply endorsement.
