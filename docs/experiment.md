@@ -2,7 +2,7 @@
 type: experiment
 title: Did a better research procedure produce a better model?
 description: Results from two November 2026 experiments, how training and scoring differed across trials, and a design for a stronger follow-up.
-timestamp: 2027-01-01T17:53:00Z
+timestamp: 2027-01-01T19:43:00Z
 ---
 
 # Did a better research procedure produce a better model?
@@ -31,13 +31,13 @@ Muse Spark 1.3 researchers had 72 GPU minutes and an 80-minute wall limit per tr
 | Revised, screen | 0 | 900 s | 168 | 84 | 156/300 (52%) |
 | Revised, fresh | 1 | 450 s | 72 | 36 | 141/300 (47%) |
 
-**Completion improved in this sample.** One of four original trials and both executed revised trials produced selection scores. The other original trials timed out, lost their scoring connection or encountered a runtime failure. A third revised trial was canceled before training. The initial screen counted two failed baseline trials as zero under its operational rule. Neither zero measured model accuracy.
+**Completion improved in this sample.** On E1, one of four original trials and both revised trials that ran produced scores. The other original trials timed out, lost their scoring connection or encountered a runtime failure. We canceled a third revised E1 trial before training. The initial screen counted two failed baseline trials as zero under its operational rule. Neither zero measured model accuracy.
 
 **The scored models received different training.** Researchers rewrote the generation limits in all three successful trials. The original team's `max_steps=160` overrode its two-epoch setting, so that run made nearly seven passes through its training data. The revised runs each made two. The revised mean was 49.5%, or 47% using only the fresh trial. No seed produced a measured score in both arms. We cannot attribute the gap to the change in generation time.
 
 For context, the untrained model passed 189/300 prompts (63%) on this evaluation, with 29 truncated responses. This is a separate baseline from the original research team's fine-tuned model.
 
-**The transfer test never yielded a valid pair.** Confirmation stopped before the controller accepted a revision. We tried an exploratory H1 comparison anyway. A scoring guard rejected development scoring too early, then an overlap check flagged shared boilerplate in legitimate training prompts. We stopped with no valid original H1 score. There is no held-out improvement or IFBench result to report.
+**The transfer test never yielded a valid pair.** Confirmation stopped before the controller accepted a revision. We tried an exploratory H1 comparison anyway. Neither original trial produced a valid score. A scoring guard rejected development scoring too early, then an overlap check flagged shared boilerplate in legitimate training prompts. That same overlap issue led us to stop one revised H1 trial before scoring and leave the second unstarted. There is no held-out improvement or IFBench result to report.
 
 ## November 5, 2026 · Would broader training coverage help?
 
@@ -62,6 +62,8 @@ The teams agreed on most prompts. On seed 4000 the original alone passed four an
 The tie describes all four recovered or completed models. Only the second pair finished without intervention. Two pairs, different update counts and a reused selection set leave substantial uncertainty. The tie does not establish that the two procedures are equivalent.
 
 ## How we would run it again
+
+We still don't know whether an outer agent can improve the team's research process. Finishing more runs is useful, but it did not lead to higher scores here. Before spending more GPU time, we would implement and test two checks in the controller. One would compare the training that actually ran with the planned budget. The other would exercise the entire path from submitting an adapter to scoring it on a separate, synthetic assignment.
 
 1. **Separate finishing from learning.** Track the rate of valid submissions, infrastructure failures and timeouts across every attempt. Report quality on scored adapters separately and preserve the original status of every recovered trial.
 2. **Measure the change that actually ran.** Save the rendered training configuration and verify the effective batch size, update count, learning rate, wall time and compute budget before comparing arms. Include one experiment where only prompt coverage changes. Compare intermediate checkpoints at equal steps.

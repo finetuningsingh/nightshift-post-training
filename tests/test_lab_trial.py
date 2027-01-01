@@ -423,23 +423,20 @@ class BudgetStopTests(TrialCase):
 
     def test_gpu_budget_ended_by_a_job_marks_the_trial_budget_exhausted(self):
         budget = BudgetSpec(researcher_tokens=2_000_000, gpu_minutes=7.0, dollars=25.0, wall_seconds=7200.0)
-        self.tearDown_fx = TrialFixture(self.tmp / "b", budget=budget)
-        fx = self.tearDown_fx
+        fx = TrialFixture(self.tmp / "b", budget=budget)
         runtime = FakeRuntime(fx.layout, clock=fx.clock)
 
         def script(ctx, client, handle):
-            adapters = []
-            for _ in range(3):  # 5 minutes each against 7 available: job 1 ok, job 2 runs out of GPU minutes
-                _s, doc = client.submit(make_recipe())
-                if doc.get("status") != "queued":
-                    break
-                res = client.wait(doc["job_id"])
-                if res["state"] == "ok":
-                    adapters.append(res["adapter_id"])
-            handle.commit_submission(adapters[0])
+            # Submit the first adapter immediately. The monitor can stop the researcher
+            # as soon as the second job consumes the last two GPU minutes.
+            for _ in range(2):
+                FakeRuntime.default_script(ctx, client, handle)
 
         runtime.script = script
         rec = fx.runner(runtime).run(fx.spec("t-0001", budget=budget))
+        jobs = fx.trial_ledgers["t-0001"].of(LabKind.GPU_JOB_FINISHED)
+        self.assertEqual([job.status for job in jobs], [JobStatus.OK, JobStatus.BUDGET_EXHAUSTED])
+        self.assertEqual(rec.budget_used.gpu_minutes, budget.gpu_minutes)
         self.assertEqual(rec.status, TrialStatus.BUDGET_EXHAUSTED)
         self.assertEqual(rec.adapter.adapter_id, "ad-0001")
 

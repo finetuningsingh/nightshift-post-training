@@ -6,7 +6,7 @@ Nightshift tested a self-improving research harness. A team of [CORAL](https://g
 
 We gave the team a fixed budget to fine-tune Muse Glimmer 30B. After a change to the team’s instructions, tools or training recipe, we reset the model and measured what the revised team produced.
 
-**We paused the project because the revisions showed no consistent improvement.** In the follow-up, the original and revised teams both averaged **63%**. The two pairs moved in opposite directions.
+**We paused Nightshift because we couldn’t show that revising the research process produced better models.** In the follow-up, the original and revised teams both averaged **63%**. The two pairs moved in opposite directions.
 
 | Researcher seed | Original | Revised | Difference |
 | --- | ---: | ---: | ---: |
@@ -16,7 +16,9 @@ We gave the team a fixed budget to fine-tune Muse Glimmer 30B. After a change to
 
 All four models faced the same 50 prompts from the earlier selection set. The original and revised teams completed 250 and 193 optimizer steps on seed 4000, then 174 and 80 on seed 4001. Both scores for seed 4000 required manual recovery. Two pairs with different amounts of training tell us little about how a revision would perform on new tasks.
 
-An earlier study used 300 prompts. Only **one of four** original trials produced a score (55%). **Both** executed trials of the revision produced scores (52% and 47%). The untrained model did better than all three, passing **189/300 (63%)**. The original checkpoint received 160 optimizer updates, compared with 84 and 36 for the revised trials. No valid held-out pair completed.
+On the earlier 300-prompt selection set (E1), **one of four** original trials produced a score (55%). **Both** revised trials that ran on E1 produced scores (52% and 47%). The untrained model did better than all three, passing **189/300 (63%)**. The original checkpoint received 160 optimizer updates, compared with 84 and 36 for the revised trials. No valid held-out pair completed.
+
+Before another experiment, we would make the controller verify the training steps each team actually completed and test the scoring path end to end. Then we would compare more pairs at matched budgets on fresh tasks.
 
 [Read what changed, why we stopped and how we would test it again](docs/experiment.md) · [Inspect the aggregate counts](results/historical_studies.json)
 
