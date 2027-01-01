@@ -225,8 +225,26 @@ class Lease:
     def closed(self) -> bool:
         return self._closed is not None
 
+    @property
+    def at_cap(self) -> bool:
+        """The rental cap has passed or is within a second (the cap is a whole second, rounded down)."""
+        return self.clock() >= self.rental.cap_epoch - 1
+
+    def book_due_at_cap(self) -> None:
+        """Book outstanding ticks in the final second or after the rental cap.
+
+        The same minute can end the rental and exhaust the trial budget. Settle it before
+        classifying the result, even if the ticker thread has yet to run. An earlier
+        deletion limits the charge to the minutes billed.
+        """
+        if self.ticker.meter is None or not self.at_cap:
+            return
+        billed = self.manager.usage_for_session(self.rental.session).minutes
+        self.ticker.poll_once(min(self.rental.cap_epoch, self.rental.create_attempt_epoch + billed * 60.0))
+
     def check_alive(self) -> None:
         """Refuse further work after budget exhaustion, a ledger deletion or the rental cap."""
+        self.book_due_at_cap()
         exc = self.ticker.exhausted
         if exc is not None:
             raise exc if isinstance(exc, BudgetExhausted) else BudgetExhausted("gpu_minutes", 0.0, 0.0)
@@ -271,7 +289,8 @@ class Lease:
                 except Exception:  # noqa: BLE001
                     pass
             else:
-                # The rental still bills: keep the ticker running (it books the minutes and, once the budget is crossed, retries this close).
+                # The rental may still bill. After exhaustion the ticker retries deletion,
+                # while the rental ledger continues to account for the extra minutes.
                 self.ticker.rearm()
                 raise TrainerError(
                     f"could not delete rental {self.rental.session}: {last}. It may still bill; the watchdog will retry at its cap."

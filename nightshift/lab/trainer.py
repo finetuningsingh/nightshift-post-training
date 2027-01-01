@@ -35,6 +35,7 @@ import time
 from pathlib import Path
 from typing import Callable, Mapping, Optional
 
+from nightshift import secrets
 from nightshift.lab import gpu_remote as remote
 from nightshift.lab.contracts import (
     BaseModelRef,
@@ -272,7 +273,8 @@ class GlimmerTrainer:
 
     def _tail_text(self, lease: Lease, path: str, n: int = 1500) -> str:
         try:
-            return remote.read_remote_tail(lease.ready_target, path, max_bytes=n, timeout=60).strip()[-n:]
+            text = remote.read_remote_tail(lease.ready_target, path, max_bytes=n, timeout=60)
+            return secrets.scrub_text(text).strip()[-n:]
         except GpuError:
             return ""
 
@@ -323,9 +325,11 @@ class GlimmerTrainer:
             except BudgetExhausted as exc:
                 kind, text = "budget", f"the trial's GPU budget ran out ({exc})"
             except (ScorerError, GpuError, TrainerError) as exc:
+                lease.book_due_at_cap()  # the error may have arrived before the ticker booked the last minute
                 if lease.exhausted is not None:
-                    kind, text = "budget", f"the trial's GPU budget ran out ({lease.exhausted})"
-                elif self.clock() >= lease.rental.cap_epoch - 1:
+                    kind = "budget"
+                    text = f"the trial's GPU budget ran out ({lease.exhausted}). The job stopped with {exc}"
+                elif lease.at_cap:
                     kind, text = "timeout", f"the rental reached its cap and was deleted ({exc})"
                 elif isinstance(exc, ScorerError):
                     kind, text = "failed", f"dev scoring failed: {exc}"
@@ -340,7 +344,7 @@ class GlimmerTrainer:
                                mapped, payload.get("log"), payload["train_data"], None)  # fmt: skip
         status = {"budget": JobStatus.BUDGET_EXHAUSTED, "timeout": JobStatus.TIMEOUT}.get(kind, JobStatus.FAILED)
         keep = {k: payload[k] for k in ("adapter", "adapter_id", "log") if k in payload}
-        return self._result(job, status, text[:3500], usage=usage, timings=mapped, **keep)
+        return self._result(job, status, secrets.scrub_text(text)[:3500], usage=usage, timings=mapped, **keep)
 
     def _run_on_lease(
         self, job: TrainJob, lease: Lease, recipe_bytes: bytes, train: Path, dev: Path, timings: dict, payload: dict
@@ -425,7 +429,7 @@ class GlimmerTrainer:
             return None
         path = self.layout.trial_dir(job.trial_id) / "job_logs" / f"{job.job_id}.log"
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(text, encoding="utf-8")
+        path.write_text(secrets.scrub_text(text), encoding="utf-8")
         return self.layout.file_ref(path)
 
     def _fetch_timings(self, lease: Lease, out: str) -> dict:

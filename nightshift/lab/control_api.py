@@ -41,6 +41,7 @@ from http.server import BaseHTTPRequestHandler
 from pathlib import Path, PurePosixPath
 from typing import Any, Callable, Optional, Sequence
 
+from nightshift import secrets
 from nightshift.lab.contracts import (
     BudgetExhausted,
     BudgetMeter,
@@ -384,7 +385,7 @@ class ControlApi(Mount):
             out["dev_score"] = j.record.headline_mean()
         elif j.state not in ("queued", "running"):
             text = j.failure or (r.failure if r is not None else None) or "the job did not succeed"
-            out["failure"] = text.replace(str(self._layout.root), "<lab>")[:MAX_FAILURE_CHARS]
+            out["failure"] = secrets.scrub_text(text).replace(str(self._layout.root), "<lab>")[:MAX_FAILURE_CHARS]
         return out
 
     def _status(self, job_id: Optional[str]) -> tuple[int, dict]:
@@ -444,6 +445,8 @@ class ControlApi(Mount):
                     job.state, job.failure = "failed", f"internal error: {type(exc).__name__}"
 
     def _synth(self, tj: TrainJob, status: JobStatus, failure: str) -> TrainResult:
+        # Redact before clipping so a partial credential cannot escape the scrubber.
+        failure = secrets.scrub_text(failure)
         return TrainResult(
             tj.job_id, tj.trial_id, status, None, None, None, GpuUsage(0.0, 0.0, ()), {}, None, None, failure[:3000]
         )

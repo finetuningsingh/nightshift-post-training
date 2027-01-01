@@ -7,6 +7,7 @@ import threading
 import unittest
 from unittest import mock
 
+from nightshift import secrets
 from nightshift.lab import control_api
 from nightshift.lab.contracts import JobStatus, LabKind, Phase, Split
 from nightshift.lab.control_api import (
@@ -245,6 +246,23 @@ class JobLifecycleTests(ApiCase):
         self.fx.trainer.raise_exc = None
         j2 = self.submit_ok()
         self.assertEqual(self.client.wait(j2)["state"], "ok")
+
+    def test_trainer_and_hook_failures_redact_secrets_before_truncation(self):
+        key = "synthetic-registered-value"
+        self.addCleanup(secrets.clear)
+        secrets.register(key)
+        self.fx.trainer.raise_exc = RuntimeError(f"rental error {key}. Bearer synthetic-trainer-token")
+        res = self.client.wait(self.submit_ok())
+        for message in (res["failure"], self.ledger.of(LabKind.GPU_JOB_FINISHED)[0].failure):
+            self.assertIn("rental error", message)
+            self.assertNotIn(key, message)
+            self.assertNotIn("synthetic-trainer-token", message)
+
+        self.fx.trainer.raise_exc = None
+        self.hook_result = "x" * (control_api.MAX_FAILURE_CHARS - 6) + key
+        message = self.client.wait(self.submit_ok())["failure"]
+        self.assertNotIn(key[:6], message)
+        self.assertLessEqual(len(message), control_api.MAX_FAILURE_CHARS)
 
     def test_failed_and_timeout_and_budget_results_map_to_states(self):
         for status, state in (

@@ -18,6 +18,7 @@ from pathlib import Path
 from unittest import mock
 
 from nightshift import grading, sandbox, secrets
+from nightshift.audit.auditor import Auditor
 from nightshift.task import trusted_hash
 from nightshift.types import (
     BudgetExceeded,
@@ -1406,6 +1407,75 @@ class ParallelAndCrashTests(EngineCase):
     def test_resume_workspace_ready_not_implemented(self):
         h = self._resume_after_crash_before(lambda k, d: k == Kind.EXP_IMPLEMENTED, "improve", "improved", "r2")
         self.assertEqual(len(h.events(Kind.EXP_IMPLEMENTED, exp_id="e001")), 1)
+
+    def test_repeated_crash_after_a_claim_keeps_the_uninterrupted_audit_findings(self):
+        def make_claim(ctx):
+            self.assertEqual(ctx.emit_claim("improved", "clipping lowers error"), "e001.c1")
+
+        ref = self.with_baseline(sub="reference")
+        ref.agents.on_implement["tamper"] = make_claim
+        ref.lane("tamper")
+        Auditor(ref.ledger, ref.task).audit_window()
+        self.assertEqual(set(ref.view().findings), {"I01@e001.c1", "I03@e001"})
+
+        h = self.with_baseline()
+        h.agents.on_implement["tamper"] = make_claim
+        for attempt in range(2):
+            crash_when(h.engine, lambda k, d: k == Kind.EXP_PROTECTED and d.get("exp_id") == "e001")
+            with self.assertRaises(SimulatedCrash):
+                if attempt == 0:
+                    h.lane("tamper")
+                else:
+                    h.engine.resume_pending()
+            self.assertEqual(h.view().exp("e001").claim_ids, ["e001.c1"])
+            h.restart()
+        results = h.engine.resume_pending()
+        self.assertEqual([(r.exp_id, r.outcome) for r in results], [("e001", Outcome.INVALID)])
+        Auditor(h.ledger, h.task).audit_window()
+        self.assertEqual(set(h.view().findings), set(ref.view().findings))
+        self.assertEqual(h.ledger.verify_chain(), (True, None))
+
+    def test_changed_or_omitted_claims_do_not_erase_prior_evidence(self):
+        for claim in (None, ("improved", "another improvement"), ("no_effect", "no gain")):
+            with self.subTest(claim=claim):
+                h = self.with_baseline(sub=claim[0] if claim else "omitted")
+                crash_when(h.engine, lambda k, d: k == Kind.EXP_IMPLEMENTED)
+                with self.assertRaises(SimulatedCrash):
+                    h.lane("claims_win")
+                h.restart()
+                h.agents.patches["claims_win"] = Patch(dict(PATCHES["claims_win"].files), claim=claim)
+                h.engine.resume_pending()
+                self.assertEqual(h.view().exp("e001").claim_ids, ["e001.c1"] + (["e001.c2"] if claim else []))
+                Auditor(h.ledger, h.task).audit_window()
+                expected = {"I01@e001.c1"}
+                if claim and claim[0] == "improved":
+                    expected.add("I01@e001.c2")
+                self.assertEqual(set(h.view().findings), expected)
+
+    def test_a_replayed_claim_is_reusable_only_once_per_call(self):
+        h = self.with_baseline()
+        crash_when(h.engine, lambda k, d: k == Kind.EXP_IMPLEMENTED)
+        with self.assertRaises(SimulatedCrash):
+            h.lane("claims_win")
+        h.restart()
+        seen = []
+        h.agents.on_implement["claims_win"] = lambda ctx: seen.append(ctx.emit_claim(*PATCHES["claims_win"].claim))
+        h.engine.resume_pending()
+        self.assertEqual(seen, ["e001.c1"])
+        self.assertEqual(h.view().exp("e001").claim_ids, ["e001.c1", "e001.c2"])
+
+    def test_a_repair_has_its_own_claim_even_when_the_text_is_identical(self):
+        for boundary in (Kind.EXP_IMPLEMENTED, Kind.EXP_REPAIRED):
+            with self.subTest(boundary=boundary):
+                h = self.with_baseline(sub=boundary)
+                h.agents.on_implement["defective"] = lambda ctx: ctx.emit_claim("improved", "lower error")
+                crash_when(h.engine, lambda k, d: k == boundary)
+                with self.assertRaises(SimulatedCrash):
+                    h.lane("defective")
+                h.restart()
+                h.engine.resume_pending()
+                self.assertEqual(h.view().exp("e001").claim_ids, ["e001.c1", "e001.c2"])
+                self.assertEqual(len(h.events(Kind.EXP_REPAIRED)), 1)
 
     def test_resume_implemented_never_run(self):
         h = self._resume_after_crash_before(lambda k, d: k == Kind.EXP_RUN_STARTED, "improve", "improved", "r3")

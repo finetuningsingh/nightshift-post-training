@@ -20,8 +20,14 @@ Version 0.1.0 is in preparation. Nothing has been released yet.
 - `LAB_MUSE_HOME` is required when `LAB_RESEARCHER_RUNTIME=coral_muse`. It has no default.
 - Paths on a rented GPU default to `/opt/lab`, `/work` and `/models`. `LAB_RENTAL_HOME` moves them for a machine without root access.
 
+### Fixed
+
+- When a run restarts during an implementation or repair, replaying the same claim keeps its original ID. The auditor can still see changed claims and claims from later repairs.
+- When the trial budget runs out at the rental cap, the trainer now records budget exhaustion even if the metering thread has yet to book the final minute.
+
 ### Security
 
+- The control API filters registered secrets and recognizable bearer tokens from trainer errors and job status messages. The trainer also filters the log excerpts it receives from the rental before saving or shortening them.
 - The lab metering proxy requires HTTPS for remote model calls. Local simulators can still use HTTP.
 - Provider and researcher fixtures are synthetic.
 - Scoring an existing endpoint keeps the scoring checks and skips the inputs for a new rental. The model server refuses unlisted checkpoint files.

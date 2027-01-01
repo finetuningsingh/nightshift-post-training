@@ -2,6 +2,7 @@
 
 ## 2027-01-01
 
+- Explained how the [runner](security.md) handles job errors and preserves claims across a restart.
 - Clarified what the [experiments](experiment.md) could establish and which controller checks we would add before another study.
 - Added the [experiment report](experiment.md) with counts, failed trials and the proposed follow-up design.
 - Added the [architecture](ARCHITECTURE.md), [lab protocol](harness-design.md), [command reference](commands.md) and [model notes](META_API_NOTES.md).

@@ -2,7 +2,7 @@
 type: explanation
 title: Security model
 description: Who and what Nightshift trusts, how each boundary is enforced, where data goes and what remains exposed.
-timestamp: 2027-01-01T18:23:43Z
+timestamp: 2027-01-01T20:47:00Z
 ---
 
 # Security model
@@ -78,7 +78,7 @@ The Muse Code worker asks Muse Code to restrict shell network access and copies 
 ## Keys and logs
 
 - The runner reads model keys from the environment and sends them in an `Authorization` header. The Chat and Responses clients require HTTPS except on loopback, and they refuse redirects.
-- Registered secrets and bearer tokens are replaced before text reaches the ledger or engine logs. The filter matches exact values. An encoded or split secret can pass through it.
+- The [filter](../nightshift/secrets.py) replaces registered values and recognizable bearer tokens before writing to the ledger or engine logs. The trainer and control API also filter job errors before shortening them for researchers. Values shorter than eight characters, encoded credentials and values split before the excerpt is filtered can escape detection.
 - The metering proxy keeps the model key on the control host and gives the researcher a token for one trial. It requires HTTPS to reach a remote model. Plain HTTP is allowed only for `localhost`, `127.0.0.1` and `::1`.
 - A Hugging Face download token is passed only to the setup script on a rental. The training recipe does not receive it.
 
@@ -91,6 +91,8 @@ The dashboard accepts only GET and HEAD, serves a fixed list of routes and check
 ## Ledger
 
 Each event includes the hash of the previous one. `nightshift verify` finds edits, reordering and removal from the middle. It cannot detect a truncated or fully rewritten ledger by itself. Store the printed head anchor somewhere else and pass it to `--expect-head`.
+
+If an implementation or repair stops after recording a claim, a restart can replay it. The runner matches the claim type and filtered text within that interrupted call and reuses each matching ID once. The ledger keeps the original claim even if the researcher changes or omits it on restart. A later repair gets its own records.
 
 ## Research lab
 

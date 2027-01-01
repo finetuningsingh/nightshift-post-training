@@ -48,6 +48,7 @@ from typing import Any, Callable, Mapping, NoReturn, Optional, Sequence
 
 from .. import grading, sandbox, secrets
 from ..fence import fence, sanitize
+from ..ledger import cap_strings
 from ..task import conditions_hash as _conditions_hash
 from ..task import task_hash as _task_hash
 from ..task import trusted_hash as _trusted_hash
@@ -208,6 +209,7 @@ class _Lane:
     attempt: int = 1
     pending: Optional[tuple[str, str]] = None  # (outcome, note) decided before the record phase
     skip_ws_event: bool = False
+    replay_claims: list[dict] = field(default_factory=list)
     hard_done: bool = False
     stopping: bool = False  # the lane is being closed because the run is stopping: no reflection
     notes: list[str] = field(default_factory=list)
@@ -1079,10 +1081,20 @@ class WorkflowEngine:
         return "run"
 
     def _claim_emitter(self, ctx: _Lane) -> Callable[[str, str], str]:
+        # Only the interrupted call can reuse claims. A later repair starts with an empty list.
+        reusable, ctx.replay_claims = ctx.replay_claims, []
+
         def emit(claim_type: str, text: str) -> str:
             kind = claim_type if claim_type in CLAIM_TYPES else "other"
+            clean = sanitize(text, 1000)
             prefix = f"{ctx.exp_id}.c"
             with self._claim_lock:
+                if reusable:
+                    recorded = cap_strings(secrets.scrub_text(clean))
+                    for i, claim in enumerate(reusable):
+                        if claim.get("claim_type") == kind and claim.get("text") == recorded:
+                            self._check_crash()
+                            return reusable.pop(i)["claim_id"]
                 used = [
                     int(k[len(prefix) :])
                     for k in self._view().claims
@@ -1096,7 +1108,7 @@ class WorkflowEngine:
                         "claim_id": claim_id,
                         "exp_id": ctx.exp_id,
                         "claim_type": kind,
-                        "text": sanitize(text, 1000),
+                        "text": clean,
                         "cites": [],
                         "alias": None,
                     },
@@ -2301,10 +2313,11 @@ class WorkflowEngine:
 
     def _resume_steps(self, ctx: _Lane) -> LaneResult:
         exp = self._require_exp(ctx.exp_id)
+        events = self.ledger.events()
         last = next(
             (
                 e
-                for e in reversed(self.ledger.events())
+                for e in reversed(events)
                 if e.data.get("exp_id") == ctx.exp_id
                 and e.kind
                 in (
@@ -2323,6 +2336,20 @@ class WorkflowEngine:
             None,
         )
         kind = last.kind if last else Kind.EXP_PROPOSED
+        # A crash can leave a claim in the ledger before the implementation or repair is committed.
+        # Keep that evidence even if the implementer changes its answer after restart.
+        if last and kind in (Kind.EXP_WORKSPACE, Kind.EXP_REVIEWED):
+            ctx.replay_claims = [
+                ev.data
+                for ev in events
+                if ev.seq > last.seq
+                and ev.kind == Kind.CLAIM
+                and ev.actor == f"implementer:{ctx.spec.lane}"
+                and ev.data.get("exp_id") == ctx.exp_id
+                and isinstance(ev.data.get("claim_id"), str)
+                and ev.data.get("alias") is None
+                and not ev.data.get("cites")
+            ]
         if kind == Kind.EXP_RECORDED:
             return self._lane_result(ctx.exp_id)
         if kind == Kind.EXP_PROTECTED:

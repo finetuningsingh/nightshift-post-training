@@ -13,7 +13,9 @@ import tempfile
 import time
 import unittest
 from pathlib import Path
+from unittest import mock
 
+from nightshift import secrets
 from nightshift.lab import gpu_remote as gr
 from nightshift.lab import trainer as tr
 from nightshift.lab.contracts import (
@@ -76,9 +78,10 @@ class RealtimeClock:
 
     def __init__(self):
         self.offset = 0.0
+        self.frozen = None  # set to an epoch to hold the clock still
 
     def __call__(self) -> float:
-        return time.time() + self.offset
+        return time.time() + self.offset if self.frozen is None else self.frozen
 
 
 class Harness(unittest.TestCase):
@@ -383,6 +386,20 @@ class HappyPath(Harness):
 
 
 class JobFailures(Harness):
+    def test_a_secret_across_the_log_excerpt_boundary_stays_out_of_the_error_and_saved_log(self):
+        key = "synthetic-private-tail"
+        secrets.register(key)
+        self.addCleanup(secrets.clear)
+        # The last 1,200 characters would start in the middle of the registered value.
+        tail = key + "\nBearer synthetic-trainer-token\nmissing input".ljust(1200 - len("private-tail"), ".")
+        with mock.patch.object(gr, "read_remote_tail", return_value=tail):
+            res = self.run_job(self.make_job({"run.sh": b"exit 3\n"}))
+        self.assertEqual(res.status, JobStatus.FAILED)
+        for text in (res.failure, (self.layout.root / res.log.path).read_text()):
+            self.assertIn("missing input", text)
+            self.assertNotIn("private-tail", text)
+            self.assertNotIn("synthetic-trainer-token", text)
+
     def test_failing_recipe(self):
         res = self.run_job(self.make_job({"run.sh": b"echo broken >&2; exit 3\n"}))
         self.assertEqual(res.status, JobStatus.FAILED)
@@ -617,6 +634,77 @@ class Budget(Harness):
         self.assertIn("deleted", [r["state"] for r in self.manager.read()["rentals"]][0])
         self.assertGreaterEqual(meter.usage().gpu_minutes, 2.0)
         self.assertEqual(self.scorer.calls, [])
+
+    def run_to_the_cap(self, job_id, observer, *, early_s=0.0, gpu_minutes=2.0, max_minutes=60.0):
+        """Run a job whose work lasts until its rental cap, with ``observer(lease)`` choosing who notices first. The ticker thread is idle."""
+        meter = FakeMeter(BudgetSpec(researcher_tokens=1, gpu_minutes=gpu_minutes, dollars=50.0, wall_seconds=10.0))
+        self.trainer.tick_interval = 3600.0
+        leases = []
+
+        def work(job, lease, *_):
+            leases.append(lease)
+            self.clock.frozen = lease.rental.cap_epoch - early_s
+            observer(lease)
+            lease.check_alive()
+            self.fail("work continued past the rental cap")
+
+        self.clock.frozen = None
+        with mock.patch.object(self.trainer, "_run_on_lease", work):
+            res = self.trainer.run_job(self.make_job(job_id=job_id, max_minutes=max_minutes), meter)
+        self.assert_no_rental_left()
+        self.assertEqual(self.scorer.calls, [])
+        self.assertIsNone(res.dev_score_id)
+        rid = leases[0].rental.rental_id
+        booked = leases[0].ticker.booked
+        self.assertEqual(
+            set(meter.charges), {f"gpu:{rid}:{n}{half}" for n in range(1, booked + 1) for half in ("", ":usd")}
+        )
+        return res, meter
+
+    def test_a_budget_that_ends_at_the_rental_cap_has_one_outcome_in_every_order(self):
+        def connection_lost(lease):
+            raise GpuError("connection lost with Authorization: Bearer synthetic-rental-example")
+
+        observers = {
+            "ticker first": lambda lease: lease.ticker.poll_once(),
+            "trainer first": lambda lease: None,
+            "watchdog first": lambda lease: self.manager.delete(lease.rental, "watchdog"),
+            "ssh error first": connection_lost,
+        }
+        for n, (order, observer) in enumerate(observers.items(), start=1):
+            with self.subTest(order):
+                res, meter = self.run_to_the_cap(f"j-{n:04d}", observer)
+                self.assertEqual(res.status, JobStatus.BUDGET_EXHAUSTED, res.failure)
+                self.assertEqual(meter.usage().gpu_minutes, 2.0)
+        with self.subTest("ssh error in the last second"):
+            res, meter = self.run_to_the_cap("j-0009", connection_lost, early_s=0.5)
+            self.assertEqual(res.status, JobStatus.BUDGET_EXHAUSTED, res.failure)
+            self.assertIn("connection lost", res.failure)
+            self.assertNotIn("synthetic-rental-example", res.failure)
+            self.assertEqual(meter.usage().gpu_minutes, 2.0)
+
+    def test_a_rental_cap_below_the_budget_is_still_a_timeout(self):
+        # A job that asked for 2 of 60 minutes, and an allowance of 3.5 minutes, which buys a 3-minute lease and leaves half a minute.
+        for n, (gpu_minutes, max_minutes) in enumerate(((60.0, 2.0), (3.5, 60.0)), start=1):
+            with self.subTest(gpu_minutes=gpu_minutes):
+                res, meter = self.run_to_the_cap(
+                    f"j-{n:04d}",
+                    lambda lease: self.manager.delete(lease.rental, "watchdog"),
+                    gpu_minutes=gpu_minutes,
+                    max_minutes=max_minutes,
+                )
+                self.assertEqual(res.status, JobStatus.TIMEOUT, res.failure)
+                self.assertLess(meter.usage().gpu_minutes, gpu_minutes)
+
+    def test_a_failed_deletion_at_the_cap_is_still_reported(self):
+        def outage(lease):
+            self.provider.fail_delete_n = 50
+
+        with self.assertRaisesRegex(TrainerError, "may still bill"):
+            self.run_to_the_cap("j-0001", outage)
+        self.provider.fail_delete_n = 0
+        self.manager.delete(self.manager.read()["rentals"][0]["session"], "cleanup")
+        self.assert_no_rental_left()
 
     def test_the_first_tick_is_booked_at_create_even_for_an_instant_failure(self):
         res = self.run_job(self.make_job({"run.sh": b"exit 1\n"}))
