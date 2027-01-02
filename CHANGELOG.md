@@ -17,6 +17,7 @@ Version 0.1.0 is in preparation. Nothing has been released yet.
 
 ### Changed
 
+- Removed the GitHub Actions workflow. Run the checks locally with `bash scripts/check.sh`.
 - `LAB_MUSE_HOME` is required when `LAB_RESEARCHER_RUNTIME=coral_muse`. It has no default.
 - Paths on a rented GPU default to `/opt/lab`, `/work` and `/models`. `LAB_RENTAL_HOME` moves them for a machine without root access.
 

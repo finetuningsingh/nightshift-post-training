@@ -2,7 +2,7 @@
 type: guide
 title: Development
 description: Set up a checkout, run all or part of the test suite offline and prepare a change.
-timestamp: 2027-01-01T18:12:24Z
+timestamp: 2027-01-01T23:58:42Z
 ---
 
 # Development
@@ -10,13 +10,15 @@ timestamp: 2027-01-01T18:12:24Z
 ## Requirements
 
 - Linux on x86-64
-- CPython 3.12, the supported version. CI is configured to test 3.11 and 3.13 as well.
+- CPython 3.12, the supported version. You can also run the checks on 3.11 and 3.13.
 - Git
 - Docker with BuildKit, for the full checks
 
 The core package has no Python dependencies. NumPy is optional and used by the `spiral-classifier` task.
 
 ## First checks
+
+Run the checks locally. GitHub Actions is disabled for this repository.
 
 Read [what leaves your machine](security.md#what-leaves-your-machine) before cloning the repository or building a test image.
 
@@ -96,7 +98,7 @@ A passing test with a fake shows that our side follows the expected protocol. It
 
 ## Change a dependency
 
-The locks in `docker/ci` pin the test tools and NumPy by version and hash. Edit `tools.in` or `numpy.in`, regenerate every affected lock for all three Python versions with hashes, and run the checks on each. Base images are pinned by digest in the [Dockerfile](../docker/ci/Dockerfile), and GitHub Actions by full commit hash. Explain in the pull request why the new version is needed.
+The locks in `docker/ci` pin the test tools and NumPy by version and hash. Edit `tools.in` or `numpy.in`, regenerate every affected lock for all three Python versions with hashes, and run the checks on each. Base images are pinned by digest in the [Dockerfile](../docker/ci/Dockerfile). Explain in the pull request why the new version is needed.
 
 Do not add a runtime dependency to the core package without opening an issue first.
 

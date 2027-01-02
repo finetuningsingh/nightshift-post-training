@@ -2,7 +2,7 @@
 type: explanation
 title: Security model
 description: Who and what Nightshift trusts, how each boundary is enforced, where data goes and what remains exposed.
-timestamp: 2027-01-01T20:47:00Z
+timestamp: 2027-01-01T23:58:42Z
 ---
 
 # Security model
@@ -16,7 +16,7 @@ To report a vulnerability, follow the [security policy](../SECURITY.md).
 | Activity | Network use | Who receives data |
 | --- | --- | --- |
 | Cloning the source or fetching changes | HTTPS or SSH to GitHub | GitHub receives repository requests and any account identity you use to authenticate |
-| Pull requests and hosted checks | GitHub-hosted runners | GitHub stores the submitted files and workflow logs. The workflow requests read-only repository contents and supplies no provider credentials |
+| Opening a pull request | HTTPS to GitHub | GitHub stores the files, commit metadata and discussion you submit. GitHub Actions is disabled for this repository. |
 | `scripts/replay_results.py` | None | Nobody |
 | Scripted demo and `examples/two_loops.py` | Loopback in the two-loop example | Nobody |
 | `bash scripts/check.sh` | Image build only | Docker Hub, Microsoft Artifact Registry, PyPI and npm see the download requests. Tests run with no network. |

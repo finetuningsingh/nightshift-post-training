@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The same entry point is used locally and on GitHub's hosted runners.
+# Run local checks in isolated containers.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 if [[ $# == 0 && "${NIGHTSHIFT_INTEGRATION:-0}" == 0 ]]; then

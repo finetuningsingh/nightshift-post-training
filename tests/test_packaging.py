@@ -1,6 +1,4 @@
-"""Packaging, CI and bundled-task discovery: the CI workflow is valid YAML, pyproject.toml is complete, and the CLI finds (or
-clearly fails to find) the bundled tasks however it is installed. No network: a non-editable install is simulated by copying the
-package next to nothing else."""
+"""Check package metadata, the local test runner and bundled task discovery offline."""
 
 from __future__ import annotations
 
@@ -17,89 +15,14 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
 RUNNER = REPO / "scripts" / "check_inside.sh"
-CI = REPO / ".github" / "workflows" / "ci.yml"
 HINT = "bundled tasks not found next to the nightshift package"
-BROKEN_STEP = (
-    "      - name: Install numpy (optional: only the spiral-classifier task needs it)"  # the line GitHub rejected
-)
-
-_KEY_LINE = re.compile(r"^(?P<indent>\s*)(?:- )?(?P<key>[A-Za-z_][\w.-]*):(?:\s+(?P<value>\S.*))?$")
-_NOT_PLAIN = ("'", '"', "|", ">", "[", "{", "&", "*", "!", "%", "@", "`", "#")
 
 
-def plain_scalar_problems(text: str) -> list[str]:
-    """Structural check for the mistake that made the workflow invalid, usable without a YAML library: a ``key: value`` line whose
-    value is an unquoted plain scalar containing ``": "`` (YAML reads that as a nested mapping and refuses it), or a tab used
-    for indentation. Block scalars (``run: |``) are skipped, bodies included."""
-    problems: list[str] = []
-    block_indent: int | None = None
-    for number, line in enumerate(text.splitlines(), 1):
-        stripped = line.strip()
-        indent = len(line) - len(line.lstrip(" "))
-        if block_indent is not None:
-            if stripped and indent > block_indent:
-                continue
-            block_indent = None
-        if "\t" in line[: indent + 1]:
-            problems.append(f"line {number}: tab in the indentation")
-        match = _KEY_LINE.match(line.rstrip())
-        if not match or not match.group("value"):
-            continue
-        value = match.group("value").strip()
-        if value[0] in "|>":
-            block_indent = indent + (2 if line.lstrip().startswith("- ") else 0)
-            continue
-        if value.startswith(_NOT_PLAIN) or value.startswith("${{"):
-            continue
-        if ": " in value or value.endswith(":"):
-            problems.append(f"line {number}: unquoted value of {match.group('key')!r} contains ': ' ({value[:60]!r})")
-    return problems
-
-
-class CiWorkflowTests(unittest.TestCase):
-    def test_the_checker_flags_the_step_name_github_rejected(self):
-        self.assertTrue(plain_scalar_problems(BROKEN_STEP), "the structural check must catch the original defect")
-        self.assertFalse(
-            plain_scalar_problems(
-                BROKEN_STEP.replace(
-                    "Install numpy (optional: only the spiral-classifier task needs it)",
-                    '"Install numpy (optional: only the spiral-classifier task needs it)"',
-                )
-            )
-        )
-
-    def test_the_checker_ignores_block_scalar_bodies_and_flow_values(self):
-        text = 'steps:\n  - run: |\n      echo a: b\n      python - <<\'PY\'\n      x = {\'a\': 1}\n      PY\n  - name: "q: r"\n    with:\n      v: ["3.11", "3.12"]\n'
-        self.assertEqual(plain_scalar_problems(text), [])
-
-    def test_no_line_of_the_workflow_has_an_unquoted_colon_space_value(self):
-        self.assertEqual(plain_scalar_problems(CI.read_text(encoding="utf-8")), [])
-
-    def test_the_workflow_parses_as_yaml_and_has_the_expected_shape(self):
-        try:
-            import yaml
-        except ImportError:
-            self.skipTest("PyYAML is not installed; the structural check above is what runs here")
-        doc = yaml.safe_load(CI.read_text(encoding="utf-8"))
-        self.assertEqual(doc["name"], "ci")
-        for name, job in doc["jobs"].items():
-            self.assertTrue(job["steps"], name)
-            for step in job["steps"]:
-                self.assertTrue(("run" in step) != ("uses" in step), (name, step))  # exactly one of the two
-                self.assertIsInstance(step.get("name", ""), str)
-        matrix = doc["jobs"]["test"]["strategy"]["matrix"]
-        self.assertEqual(matrix["python-version"], ["3.11", "3.12", "3.13"])
-        self.assertEqual(matrix["numpy"], ["with-numpy", "without-numpy"])
-
-    def test_the_workflow_covers_integration_compileall_and_the_laptop_isolation_mode(self):
-        text = CI.read_text(encoding="utf-8")
-        self.assertIn('NIGHTSHIFT_INTEGRATION: "1"', text)
-        self.assertIn("bash scripts/check.sh", text)
-        self.assertIn("bash scripts/check.sh browser", text)
-        self.assertIn("if: always()", text)
-        self.assertIn("needs: [test, integration]", text)
-        for result in ["TEST", "INTEGRATION"]:
-            self.assertIn('test "$' + result + '" = success', text)
+class LocalRunnerTests(unittest.TestCase):
+    def test_local_checks_cover_integration_browser_and_offline_tasks(self):
+        entrypoint = (REPO / "scripts" / "check.sh").read_text(encoding="utf-8")
+        self.assertIn("NIGHTSHIFT_INTEGRATION=1 bash scripts/check.sh 3.12 with-numpy", entrypoint)
+        self.assertIn("bash scripts/check.sh browser", entrypoint)
         runner = RUNNER.read_text(encoding="utf-8")
         self.assertIn("NIGHTSHIFT_ISOLATION=none python -m nightshift demo --no-serve", runner)
         self.assertIn("python -m nightshift tasks", runner)
@@ -139,23 +62,13 @@ class CiWorkflowTests(unittest.TestCase):
                 list((root / "tests" / "fixtures").rglob("__pycache__")), []
             )  # ... but not the task fixture
 
-    def test_a_skipped_task_fails_the_with_numpy_legs_so_a_typo_in_requires_cannot_hide(self):
-        """`nightshift tasks` exits 0 on a SKIP by design; on the legs where numpy IS installed a SKIP means a task's calibration
-        silently did not run, so the workflow step must turn it into a failure there (and only there)."""
+    def test_a_skipped_task_fails_the_local_check_with_numpy(self):
+        """The CLI allows skips, but with NumPy installed every bundled task should run."""
         step = RUNNER.read_text(encoding="utf-8")
         self.assertIn("set -euo pipefail", step)
         self.assertIn("python -m nightshift tasks | tee", step)
         self.assertIn("""[[ "$NUMPY" == with-numpy ]] && grep -q '^SKIP'""", step)
         self.assertIn("exit 1", step)
-
-    def test_the_integration_flag_is_only_set_in_its_own_job(self):
-        try:
-            import yaml
-        except ImportError:
-            self.skipTest("PyYAML is not installed")
-        jobs = yaml.safe_load(CI.read_text(encoding="utf-8"))["jobs"]
-        self.assertNotIn("NIGHTSHIFT_INTEGRATION", str(jobs["test"]))
-        self.assertIn("NIGHTSHIFT_INTEGRATION", str(jobs["integration"]))
 
 
 class PyprojectTests(unittest.TestCase):

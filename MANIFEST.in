@@ -7,6 +7,5 @@ recursive-include examples *.py
 recursive-include tests *.py *.js *.json *.jsonl *.toml *.md *.csv *.yaml *.txt
 recursive-include docker/ci *.lock *.in Dockerfile .dockerignore
 include docker/browser/Dockerfile docker/browser/.dockerignore docker/browser/package.json docker/browser/package-lock.json
-include .github/workflows/ci.yml
 recursive-include tasks *.toml *.py *.csv *.md *.json
 global-exclude *.py[cod]

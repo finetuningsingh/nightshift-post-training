@@ -2,6 +2,7 @@
 
 ## 2027-01-01
 
+- Updated the [development](development.md) and [release](releasing.md) guides for manual checks and removed hosted runs from the [security model](security.md) and [build inputs](dependencies.md).
 - Explained how the [runner](security.md) handles job errors and preserves claims across a restart.
 - Clarified what the [experiments](experiment.md) could establish and which controller checks we would add before another study.
 - Added the [experiment report](experiment.md) with counts, failed trials and the proposed follow-up design.

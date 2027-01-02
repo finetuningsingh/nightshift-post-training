@@ -12,7 +12,7 @@
 - [ ] Lab loops, scoring or budgets
 - [ ] Model clients or GPU providers
 - [ ] Dashboard
-- [ ] Tests, CI or packaging
+- [ ] Tests or packaging
 - [ ] Documentation
 
 ## How it was checked
@@ -28,4 +28,4 @@
 - [ ] I understand this change and have the right to submit it under the MIT license, including any part written with AI.
 - [ ] Copied or adapted material is listed in `NOTICE`, or there is none.
 - [ ] Documentation matches any change to commands, settings, network access, storage or security.
-- [ ] Any change to a default, a skipped check, the workflow or a security control is named above for the maintainer.
+- [ ] Any change to a default, a skipped check or a security control is named above for the maintainer.

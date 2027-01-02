@@ -2,7 +2,6 @@
 # The build installs the tools from docker/ci. This stage needs no network.
 set -euo pipefail
 
-actionlint .github/workflows/ci.yml
 shfmt -i 2 -ci -d scripts/*.sh
 shellcheck scripts/*.sh
 # The optional training payloads include scripts that source shared files.

@@ -2,7 +2,7 @@
 type: guide
 title: Releasing
 description: Version promises and the steps for preparing, publishing, checking and withdrawing a release.
-timestamp: 2027-01-01T18:30:00+01:00
+timestamp: 2027-01-01T23:58:42Z
 ---
 
 # Releasing
@@ -28,9 +28,9 @@ Only the latest release is supported.
 
 ## Prepare
 
-1. Choose a commit on `main` whose `Check` job passed.
+1. Start from a clean checkout of `main`.
 2. Set the version in `pyproject.toml`. Move the "Unreleased" entries in [CHANGELOG.md](../CHANGELOG.md) under the version and today's date. List breaking changes and security fixes.
-3. Merge that change and wait for `Check` to pass on the merged commit. Release this exact commit.
+3. After merging, run [the local checks](development.md#choose-what-to-run) with `bash scripts/check.sh` on the merged commit. Release that exact commit only if the checks pass.
 4. Confirm that the version in `pyproject.toml`, the changelog heading and the planned tag `vX.Y.Z` agree.
 
 ## Build
